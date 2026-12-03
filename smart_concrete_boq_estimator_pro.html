@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StructCalc AI — Smart Concrete & BOQ Estimator Pro</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Nastaliq Urdu for subtle Urdu helpers -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        urdu: ['Noto Nastaliq Urdu', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .urdu-hint {
+            font-family: 'Noto Nastaliq Urdu', serif;
+            line-height: 1.8;
+        }
+        /* Smooth custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar (SaaS Header) -->
+    <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-lg border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- Brand Logo -->
+            <div class="flex items-center space-x-3">
+                <div class="bg-amber-500 text-slate-950 p-2 rounded-xl shadow-md">
+                    <i data-lucide="hard-hat" class="w-6 h-6 stroke-[2.5]"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-extrabold text-lg sm:text-xl tracking-tight">StructCalc <span class="text-amber-400">AI</span></span>
+                        <span id="planBadge" class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700 px-2.5 py-0.5 rounded-full">
+                            Free Plan
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 hidden sm:block">Smart Concrete & BOQ Estimator Pro</p>
+                </div>
+            </div>
+
+            <!-- Right Controls: Currency Switcher & Monetization Button -->
+            <div class="flex items-center space-x-2 sm:space-x-4">
+                <!-- Currency Toggle -->
+                <div class="bg-slate-800 p-1 rounded-xl border border-slate-700 flex items-center text-xs font-semibold">
+                    <button id="btnUSD" onclick="setCurrency('USD')" class="px-2.5 py-1.5 rounded-lg bg-blue-600 text-white transition-all">
+                        USD ($)
+                    </button>
+                    <button id="btnPKR" onclick="setCurrency('PKR')" class="px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition-all">
+                        PKR (Rs)
+                    </button>
+                </div>
+
+                <!-- Upgrade to Pro CTA -->
+                <button id="upgradeNavBtn" onclick="openPricingModal()" class="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-xs sm:text-sm px-3.5 sm:px-4 py-2 rounded-xl shadow-md shadow-amber-500/20 flex items-center gap-1.5 transition-all transform active:scale-95">
+                    <i data-lucide="crown" class="w-4 h-4"></i>
+                    <span>Upgrade to Pro <span class="hidden md:inline">($9/mo)</span></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- SaaS Demo Banner for Learning -->
+    <div class="bg-blue-600 text-white text-xs sm:text-sm py-2 px-4 text-center">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-3">
+            <span class="font-semibold bg-blue-800/60 px-2 py-0.5 rounded-md">💡 AI Micro-SaaS Demo</span>
+            <span>Try calculating quantities, adding to the BOQ, or clicking <strong>"Upgrade to Pro"</strong> to see how subscription apps earn revenue!</span>
+        </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+        
+        <!-- Top Grid: Inputs (Left) & Instant Results Dashboard (Right) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+            
+            <!-- Left Column: Input Form Card (5 Columns on LG) -->
+            <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-6">
+                <div class="border-b border-slate-100 pb-4 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="sliders" class="w-5 h-5 text-blue-600"></i>
+                            RCC Element Parameters
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Enter dimensions & mix ratio (<span class="urdu-hint text-slate-600">پیمائش درج کریں</span>)</p>
+                    </div>
+                    <button onclick="resetDefaults()" class="text-xs text-slate-500 hover:text-blue-600 font-medium flex items-center gap-1 bg-slate-100 hover:bg-blue-50 px-2.5 py-1.5 rounded-lg transition-colors">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset
+                    </button>
+                </div>
+
+                <!-- Structural Element Name -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                        Structural Element Name <span class="urdu-hint text-slate-400 font-normal mr-1">(حصے کا نام)</span>
+                    </label>
+                    <input type="text" id="elementName" value="RCC Roof Slab - Ground Floor" 
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
+                        placeholder="e.g., Foundation Pad F1, Slab S1">
+                </div>
+
+                <!-- Dimensions Grid -->
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Length (m) <span class="block urdu-hint text-[11px] text-slate-400 font-normal">لمبائی</span>
+                        </label>
+                        <input type="number" id="lengthInput" value="10" step="0.1" min="0.1" oninput="calculateConcrete()"
+                            class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Width (m) <span class="block urdu-hint text-[11px] text-slate-400 font-normal">چوڑائی</span>
+                        </label>
+                        <input type="number" id="widthInput" value="6" step="0.1" min="0.1" oninput="calculateConcrete()"
+                            class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Depth (m) <span class="block urdu-hint text-[11px] text-slate-400 font-normal">موٹائی/گہرائی</span>
+                        </label>
+                        <input type="number" id="depthInput" value="0.15" step="0.01" min="0.05" oninput="calculateConcrete()"
+                            class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                    </div>
+                </div>
+
+                <!-- Mix Ratio, Dry Factor, Steel % -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-1">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Mix Ratio <span class="block urdu-hint text-[11px] text-slate-400 font-normal">مسالہ تناسب</span>
+                        </label>
+                        <select id="mixRatio" onchange="calculateConcrete()"
+                            class="w-full px-2.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                            <option value="1:2:4">1:2:4 (M15)</option>
+                            <option value="1:1.5:3" selected>1:1.5:3 (M20)</option>
+                            <option value="1:1:2">1:1:2 (M25)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Dry Factor <span class="block urdu-hint text-[11px] text-slate-400 font-normal">خشک فیکٹر</span>
+                        </label>
+                        <input type="number" id="dryFactor" value="1.54" step="0.01" min="1.2" max="1.8" oninput="calculateConcrete()"
+                            class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Steel (%) <span class="block urdu-hint text-[11px] text-slate-400 font-normal">سریا فیصد</span>
+                        </label>
+                        <input type="number" id="steelPercent" value="1.0" step="0.1" min="0" max="8" oninput="calculateConcrete()"
+                            class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                    </div>
+                </div>
+
+                <!-- Market Unit Rates Section -->
+                <div class="pt-3 border-t border-slate-100">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                            <i data-lucide="tags" class="w-4 h-4 text-amber-500"></i>
+                            Market Unit Rates (<span class="currency-label">USD $</span>)
+                        </h3>
+                        <span class="urdu-hint text-xs text-slate-500">مارکیٹ ریٹس</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-600 mb-1">Cement / 50kg Bag (<span class="urdu-hint">سیمنٹ بوری</span>)</label>
+                            <input type="number" id="rateCement" value="8.5" step="0.5" min="0" oninput="calculateConcrete()"
+                                class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-600 mb-1">Sand / m³ (<span class="urdu-hint">ریت</span>)</label>
+                            <input type="number" id="rateSand" value="25" step="1" min="0" oninput="calculateConcrete()"
+                                class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-600 mb-1">Aggregate / m³ (<span class="urdu-hint">بجری</span>)</label>
+                            <input type="number" id="rateAggregate" value="32" step="1" min="0" oninput="calculateConcrete()"
+                                class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-600 mb-1">Steel / kg (<span class="urdu-hint">سریا فی کلو</span>)</label>
+                            <input type="number" id="rateSteel" value="0.95" step="0.05" min="0" oninput="calculateConcrete()"
+                                class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="pt-2 flex flex-col sm:flex-row gap-3">
+                    <button onclick="calculateConcrete(true)" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm py-3 px-4 rounded-xl shadow-sm flex items-center justify-center gap-2 transition-all active:scale-95">
+                        <i data-lucide="calculator" class="w-4 h-4 text-amber-400"></i>
+                        Calculate Estimate
+                    </button>
+                    <button onclick="addToBOQ()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm py-3 px-4 rounded-xl shadow-md shadow-blue-600/20 flex items-center justify-center gap-2 transition-all active:scale-95">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        Add to BOQ Schedule
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Column: Instant Results Dashboard (7 Columns on LG) -->
+            <div class="lg:col-span-7 space-y-6">
+                
+                <!-- Total Cost & Volume Hero Card -->
+                <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white rounded-2xl p-6 shadow-md border border-slate-700/80 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 -mt-6 -mr-6 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl"></div>
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
+                        <div>
+                            <span class="text-xs font-semibold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                Instant Material Cost Estimate
+                            </span>
+                            <div class="mt-2 flex items-baseline gap-2">
+                                <h1 id="totalCostDisplay" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">$0.00</h1>
+                                <span class="text-xs text-slate-400 font-medium">(<span class="urdu-hint">کل تخمینہ لاگت</span>)</span>
+                            </div>
+                            <p id="selectedMixSummary" class="text-xs text-slate-300 mt-1.5">Mix 1:1.5:3 (M20) • 1.0% Steel Reinforcement</p>
+                        </div>
+
+                        <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-3.5 flex gap-5 sm:text-right">
+                            <div>
+                                <p class="text-[11px] text-slate-400 uppercase font-semibold">Wet Volume</p>
+                                <p id="wetVolumeDisplay" class="text-lg font-bold text-white mt-0.5">9.00 <span class="text-xs font-normal text-slate-400">m³</span></p>
+                            </div>
+                            <div class="border-l border-slate-700 pl-5">
+                                <p class="text-[11px] text-slate-400 uppercase font-semibold">Dry Volume</p>
+                                <p id="dryVolumeDisplay" class="text-lg font-bold text-amber-400 mt-0.5">13.86 <span class="text-xs font-normal text-slate-400">m³</span></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4 Material Quantity KPI Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Cement Card -->
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex items-start justify-between">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Cement (<span class="urdu-hint">سیمنٹ</span>)</h3>
+                            </div>
+                            <p id="cementBagsDisplay" class="text-2xl font-extrabold text-slate-900 mt-2">72.0 <span class="text-sm font-semibold text-slate-500">Bags</span></p>
+                            <p id="cementSubDisplay" class="text-xs text-slate-500 mt-1">3,600 kg (50kg/bag)</p>
+                        </div>
+                        <div class="text-right">
+                            <span id="cementCostDisplay" class="inline-block bg-blue-50 text-blue-700 text-xs font-bold px-2.5 py-1 rounded-lg">$612.00</span>
+                            <p class="text-[11px] text-slate-400 mt-2">Est. Cost</p>
+                        </div>
+                    </div>
+
+                    <!-- Sand Card -->
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex items-start justify-between">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Fine Sand (<span class="urdu-hint">ریت</span>)</h3>
+                            </div>
+                            <p id="sandVolDisplay" class="text-2xl font-extrabold text-slate-900 mt-2">3.78 <span class="text-sm font-semibold text-slate-500">m³</span></p>
+                            <p id="sandCftDisplay" class="text-xs text-slate-500 mt-1">133.49 CFT (Cubic Feet)</p>
+                        </div>
+                        <div class="text-right">
+                            <span id="sandCostDisplay" class="inline-block bg-amber-50 text-amber-700 text-xs font-bold px-2.5 py-1 rounded-lg">$94.50</span>
+                            <p class="text-[11px] text-slate-400 mt-2">Est. Cost</p>
+                        </div>
+                    </div>
+
+                    <!-- Aggregate Card -->
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex items-start justify-between">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-slate-600"></span>
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Crush / Aggregate (<span class="urdu-hint">بجری</span>)</h3>
+                            </div>
+                            <p id="aggVolDisplay" class="text-2xl font-extrabold text-slate-900 mt-2">7.56 <span class="text-sm font-semibold text-slate-500">m³</span></p>
+                            <p id="aggCftDisplay" class="text-xs text-slate-500 mt-1">266.98 CFT (Cubic Feet)</p>
+                        </div>
+                        <div class="text-right">
+                            <span id="aggCostDisplay" class="inline-block bg-slate-100 text-slate-700 text-xs font-bold px-2.5 py-1 rounded-lg">$241.92</span>
+                            <p class="text-[11px] text-slate-400 mt-2">Est. Cost</p>
+                        </div>
+                    </div>
+
+                    <!-- Steel Card -->
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex items-start justify-between">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Rebar Steel (<span class="urdu-hint">سریا</span>)</h3>
+                            </div>
+                            <p id="steelKgDisplay" class="text-2xl font-extrabold text-slate-900 mt-2">706.5 <span class="text-sm font-semibold text-slate-500">kg</span></p>
+                            <p id="steelTonDisplay" class="text-xs text-slate-500 mt-1">0.707 Metric Tons (7850 kg/m³)</p>
+                        </div>
+                        <div class="text-right">
+                            <span id="steelCostDisplay" class="inline-block bg-emerald-50 text-emerald-700 text-xs font-bold px-2.5 py-1 rounded-lg">$671.18</span>
+                            <p class="text-[11px] text-slate-400 mt-2">Est. Cost</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Visual Cost Breakdown Chart Card -->
+                <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="bar-chart-3" class="w-4 h-4 text-blue-600"></i>
+                            Visual Cost Distribution (<span class="urdu-hint text-slate-500 font-normal">لاگت کا تناسب</span>)
+                        </h3>
+                        <span class="text-xs text-slate-400">Share of Total Budget</span>
+                    </div>
+
+                    <!-- Stacked Multi-color Progress Bar -->
+                    <div class="w-full h-4 bg-slate-100 rounded-full overflow-hidden flex shadow-inner">
+                        <div id="barCement" class="bg-blue-600 h-full transition-all duration-500" style="width: 38%" title="Cement"></div>
+                        <div id="barSand" class="bg-amber-500 h-full transition-all duration-500" style="width: 6%" title="Sand"></div>
+                        <div id="barAgg" class="bg-slate-600 h-full transition-all duration-500" style="width: 15%" title="Aggregate"></div>
+                        <div id="barSteel" class="bg-emerald-500 h-full transition-all duration-500" style="width: 41%" title="Steel"></div>
+                    </div>
+
+                    <!-- Legend Percentages -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 text-xs">
+                        <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl">
+                            <span class="flex items-center gap-1.5 font-medium text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>Cement</span>
+                            <span id="pctCement" class="font-bold text-slate-900">38%</span>
+                        </div>
+                        <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl">
+                            <span class="flex items-center gap-1.5 font-medium text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Sand</span>
+                            <span id="pctSand" class="font-bold text-slate-900">6%</span>
+                        </div>
+                        <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl">
+                            <span class="flex items-center gap-1.5 font-medium text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-slate-600"></span>Crush</span>
+                            <span id="pctAgg" class="font-bold text-slate-900">15%</span>
+                        </div>
+                        <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl">
+                            <span class="flex items-center gap-1.5 font-medium text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Steel</span>
+                            <span id="pctSteel" class="font-bold text-slate-900">41%</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Bottom Section: Bill of Quantities (BOQ) Schedule Table -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-lg font-bold text-slate-900">Project Bill of Quantities (BOQ)</h2>
+                        <span id="boqLimitBadge" class="text-xs font-semibold bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">
+                            Free Limit: 3 Items
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">Add multiple structural members (Slabs, Columns, Footings) to build a complete project estimate.</p>
+                </div>
+
+                <!-- Pro Feature Export Button -->
+                <div class="flex items-center gap-2.5">
+                    <button onclick="handleExportReport()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl flex items-center gap-2 shadow-sm transition-all active:scale-95">
+                        <i data-lucide="file-down" class="w-4 h-4 text-amber-400"></i>
+                        <span>Download BOQ Report</span>
+                        <span id="proLockTag" class="bg-amber-500 text-slate-950 text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded">PRO</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Responsive Table Wrapper -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                            <th class="py-3.5 px-4">#</th>
+                            <th class="py-3.5 px-4">Element Description</th>
+                            <th class="py-3.5 px-4">Mix</th>
+                            <th class="py-3.5 px-4 text-right">Wet Vol (m³)</th>
+                            <th class="py-3.5 px-4 text-right">Cement (Bags)</th>
+                            <th class="py-3.5 px-4 text-right">Sand (m³)</th>
+                            <th class="py-3.5 px-4 text-right">Crush (m³)</th>
+                            <th class="py-3.5 px-4 text-right">Steel (kg)</th>
+                            <th class="py-3.5 px-4 text-right">Total Cost</th>
+                            <th class="py-3.5 px-4 text-center">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="boqTableBody" class="divide-y divide-slate-100 text-sm">
+                        <!-- Populated dynamically via JS -->
+                    </tbody>
+                    <tfoot class="bg-slate-900 text-white font-semibold text-sm">
+                        <tr>
+                            <td colspan="3" class="py-4 px-4 text-right uppercase text-xs tracking-wider text-slate-300">Grand Project Total:</td>
+                            <td id="gtVol" class="py-4 px-4 text-right">0.00</td>
+                            <td id="gtCement" class="py-4 px-4 text-right">0.0</td>
+                            <td id="gtSand" class="py-4 px-4 text-right">0.00</td>
+                            <td id="gtAgg" class="py-4 px-4 text-right">0.00</td>
+                            <td id="gtSteel" class="py-4 px-4 text-right">0.0</td>
+                            <td id="gtCost" class="py-4 px-4 text-right text-amber-400 font-extrabold text-base">$0.00</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-5 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p>© 2026 <strong>StructCalc AI</strong> — Micro-SaaS Demo App for Civil Engineers & Contractors.</p>
+            <p class="urdu-hint text-slate-600">AI ٹولز کی مدد سے تیار کردہ کمرشل ویب ایپ کا نمونہ</p>
+        </div>
+    </footer>
+
+    <!-- Toast Notification Box (Replaces alert) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- SaaS Pricing & Monetization Modal -->
+    <div id="pricingModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto animate-fade-in">
+            <!-- Modal Header -->
+            <div class="bg-slate-900 text-white p-6 sm:p-8 relative">
+                <button onclick="closePricingModal()" class="absolute top-5 right-5 text-slate-400 hover:text-white bg-slate-800 p-2 rounded-full transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+                <span class="inline-flex items-center gap-1.5 bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-bold px-3 py-1 rounded-full mb-3">
+                    <i data-lucide="trending-up" class="w-3.5 h-3.5"></i> SaaS Monetization Model Demo
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold">Upgrade to StructCalc <span class="text-amber-400">Pro</span></h2>
+                <p class="text-slate-300 text-sm mt-1.5 max-w-xl">
+                    This modal shows how AI-built apps convert free users into paying subscribers. If 1,000 engineers pay $9/mo, that's <strong>$9,000/month (~25 Lakh PKR/mo)</strong>!
+                </p>
+            </div>
+
+            <!-- Pricing Tiers Comparison -->
+            <div class="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-2 gap-6 bg-slate-50">
+                
+                <!-- Free Plan -->
+                <div class="bg-white rounded-2xl p-6 border border-slate-200 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-lg font-bold text-slate-900">Starter (Free)</h3>
+                            <span class="text-xs font-semibold bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full">Current</span>
+                        </div>
+                        <div class="mt-4 flex items-baseline">
+                            <span class="text-3xl font-extrabold text-slate-900">$0</span>
+                            <span class="text-slate-500 text-sm ml-1">/ forever</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-2">Great for quick single-element site checks.</p>
+
+                        <ul class="mt-6 space-y-3 text-sm text-slate-600">
+                            <li class="flex items-center gap-2.5">
+                                <i data-lucide="check" class="w-4 h-4 text-emerald-500 shrink-0"></i>
+                                <span>Standard RCC Concrete & Steel Calculator</span>
+                            </li>
+                            <li class="flex items-center gap-2.5">
+                                <i data-lucide="check" class="w-4 h-4 text-emerald-500 shrink-0"></i>
+                                <span>Up to 3 BOQ Schedule items per project</span>
+                            </li>
+                            <li class="flex items-center gap-2.5">
+                                <i data-lucide="check" class="w-4 h-4 text-emerald-500 shrink-0"></i>
+                                <span>USD & PKR Currency Switcher</span>
+                            </li>
+                            <li class="flex items-center gap-2.5 text-slate-400">
+                                <i data-lucide="x" class="w-4 h-4 text-slate-300 shrink-0"></i>
+                                <span>Export Branded PDF / Excel BOQ Report</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <button onclick="closePricingModal()" class="mt-8 w-full py-2.5 px-4 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition-colors">
+                        Continue with Free Plan
+                    </button>
+                </div>
+
+                <!-- Pro Plan -->
+                <div class="bg-white rounded-2xl p-6 border-2 border-amber-500 shadow-lg relative flex flex-col justify-between">
+                    <div class="absolute -top-3 right-6 bg-amber-500 text-slate-950 text-[10px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full shadow">
+                        Most Popular
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900 flex items-center gap-1.5">
+                            Engineer Pro <i data-lucide="crown" class="w-4 h-4 text-amber-500"></i>
+                        </h3>
+                        <div class="mt-4 flex items-baseline">
+                            <span id="proPriceDisplay" class="text-3xl font-extrabold text-slate-900">$9</span>
+                            <span class="text-slate-500 text-sm ml-1">/ month</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-2">For contractors, civil engineers & quantity surveyors.</p>
+
+                        <ul class="mt-6 space-y-3 text-sm text-slate-700">
+                            <li class="flex items-center gap-2.5">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-amber-500 shrink-0"></i>
+                                <span><strong>Unlimited</strong> BOQ Schedule items</span>
+                            </li>
+                            <li class="flex items-center gap-2.5">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-amber-500 shrink-0"></i>
+                                <span>One-Click <strong>Client BOQ Report Export</strong></span>
+                            </li>
+                            <li class="flex items-center gap-2.5">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-amber-500 shrink-0"></i>
+                                <span>Custom Wastage % & Contractor Profit Margin</span>
+                            </li>
+                            <li class="flex items-center gap-2.5">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-amber-500 shrink-0"></i>
+                                <span>Cloud Sync & Multi-Project Templates</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <button onclick="activateProDemo()" class="mt-8 w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-sm shadow-md shadow-amber-500/20 transition-all transform active:scale-95">
+                        Unlock Pro Features (Demo Free)
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Pro BOQ Report Preview Modal -->
+    <div id="reportModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="file-check" class="w-5 h-5 text-emerald-400"></i>
+                    <h3 class="font-bold text-base">Client-Ready BOQ Summary Report</h3>
+                </div>
+                <button onclick="closeReportModal()" class="text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <p class="text-xs text-slate-500">Your Pro subscription unlocked instant BOQ report generation. You can copy this formatted summary or print it for clients:</p>
+                <pre id="reportTextContent" class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs font-mono text-slate-800 overflow-x-auto max-h-72 whitespace-pre-wrap"></pre>
+                <div class="flex justify-end gap-3 pt-2">
+                    <button onclick="copyReportToClipboard()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center gap-1.5">
+                        <i data-lucide="copy" class="w-4 h-4"></i> Copy Report Text
+                    </button>
+                    <button onclick="window.print()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center gap-1.5">
+                        <i data-lucide="printer" class="w-4 h-4"></i> Print / Save PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        // Application State
+        let state = {
+            currency: 'USD', // 'USD' or 'PKR'
+            isPro: false,
+            currentCalc: null,
+            boqItems: []
+        };
+
+        // Default Rates per Currency
+        const defaultRates = {
+            USD: { cement: 8.5, sand: 25, aggregate: 32, steel: 0.95 },
+            PKR: { cement: 1350, sand: 4500, aggregate: 6200, steel: 255 }
+        };
+
+        // Initialize on window load
+        window.onload = function() {
+            lucide.createIcons();
+            calculateConcrete();
+            // Pre-populate 1 sample item in BOQ so user sees how it works immediately
+            addInitialSampleItem();
+        };
+
+        // Format Currency Helper
+        function formatMoney(amount) {
+            if (state.currency === 'USD') {
+                return '$' + amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            } else {
+                return 'Rs ' + Math.round(amount).toLocaleString('en-PK');
+            }
+        }
+
+        // Switch Currency (USD / PKR)
+        function setCurrency(curr) {
+            if (state.currency === curr) return;
+            state.currency = curr;
+
+            // Update toggle button styles
+            const btnUSD = document.getElementById('btnUSD');
+            const btnPKR = document.getElementById('btnPKR');
+            if (curr === 'USD') {
+                btnUSD.className = 'px-2.5 py-1.5 rounded-lg bg-blue-600 text-white transition-all';
+                btnPKR.className = 'px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition-all';
+                document.getElementById('proPriceDisplay').innerText = '$9';
+            } else {
+                btnPKR.className = 'px-2.5 py-1.5 rounded-lg bg-blue-600 text-white transition-all';
+                btnUSD.className = 'px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition-all';
+                document.getElementById('proPriceDisplay').innerText = 'Rs 2,500';
+            }
+
+            // Update labels
+            document.querySelectorAll('.currency-label').forEach(el => {
+                el.innerText = curr === 'USD' ? 'USD $' : 'PKR Rs';
+            });
+
+            // Load realistic rates for selected currency
+            document.getElementById('rateCement').value = defaultRates[curr].cement;
+            document.getElementById('rateSand').value = defaultRates[curr].sand;
+            document.getElementById('rateAggregate').value = defaultRates[curr].aggregate;
+            document.getElementById('rateSteel').value = defaultRates[curr].steel;
+
+            // Recalculate current and update BOQ display
+            calculateConcrete();
+            // Convert existing BOQ items roughly for demo consistency
+            const conversionFactor = curr === 'PKR' ? 278 : (1 / 278);
+            state.boqItems = state.boqItems.map(item => ({
+                ...item,
+                totalCost: item.totalCost * conversionFactor
+            }));
+            renderBOQTable();
+            showToast(`Switched currency to ${curr}`, 'info');
+        }
+
+        // Reset Inputs to Default
+        function resetDefaults() {
+            document.getElementById('elementName').value = 'RCC Roof Slab - Ground Floor';
+            document.getElementById('lengthInput').value = 10;
+            document.getElementById('widthInput').value = 6;
+            document.getElementById('depthInput').value = 0.15;
+            document.getElementById('mixRatio').value = '1:1.5:3';
+            document.getElementById('dryFactor').value = 1.54;
+            document.getElementById('steelPercent').value = 1.0;
+            calculateConcrete(true);
+        }
+
+        // Core Civil Engineering Concrete & Steel Calculation
+        function calculateConcrete(notify = false) {
+            const name = document.getElementById('elementName').value.trim() || 'Unnamed RCC Element';
+            const L = Math.max(0, parseFloat(document.getElementById('lengthInput').value) || 0);
+            const W = Math.max(0, parseFloat(document.getElementById('widthInput').value) || 0);
+            const D = Math.max(0, parseFloat(document.getElementById('depthInput').value) || 0);
+            const mixStr = document.getElementById('mixRatio').value;
+            const dryFactor = Math.max(1, parseFloat(document.getElementById('dryFactor').value) || 1.54);
+            const steelPct = Math.max(0, parseFloat(document.getElementById('steelPercent').value) || 0);
+
+            const rateCement = Math.max(0, parseFloat(document.getElementById('rateCement').value) || 0);
+            const rateSand = Math.max(0, parseFloat(document.getElementById('rateSand').value) || 0);
+            const rateAgg = Math.max(0, parseFloat(document.getElementById('rateAggregate').value) || 0);
+            const rateSteel = Math.max(0, parseFloat(document.getElementById('rateSteel').value) || 0);
+
+            // Parse Mix Ratio (e.g., "1:1.5:3")
+            const parts = mixStr.split(':').map(Number);
+            const sumParts = parts[0] + parts[1] + parts[2];
+
+            // Volumes
+            const wetVol = L * W * D;
+            const dryVol = wetVol * dryFactor;
+
+            // Material Volumes (m3)
+            const cementVol = (parts[0] / sumParts) * dryVol;
+            const sandVol = (parts[1] / sumParts) * dryVol;
+            const aggVol = (parts[2] / sumParts) * dryVol;
+
+            // Cement Bags (1 m3 cement = 1440 kg -> 28.8 bags of 50kg)
+            const cementKg = cementVol * 1440;
+            const cementBags = cementKg / 50;
+
+            // CFT Conversions (1 m3 = 35.3147 CFT)
+            const sandCft = sandVol * 35.3147;
+            const aggCft = aggVol * 35.3147;
+
+            // Steel Weight (Density of steel = 7850 kg/m3)
+            const steelVol = wetVol * (steelPct / 100);
+            const steelKg = steelVol * 7850;
+            const steelTons = steelKg / 1000;
+
+            // Costs
+            const costCement = cementBags * rateCement;
+            const costSand = sandVol * rateSand;
+            const costAgg = aggVol * rateAgg;
+            const costSteel = steelKg * rateSteel;
+            const totalCost = costCement + costSand + costAgg + costSteel;
+
+            // Save current calculation in state
+            state.currentCalc = {
+                id: Date.now(),
+                name,
+                dimensions: `${L}m × ${W}m × ${D}m`,
+                mixStr,
+                wetVol,
+                dryVol,
+                cementBags,
+                sandVol,
+                aggVol,
+                steelKg,
+                totalCost
+            };
+
+            // Update DOM Elements
+            document.getElementById('totalCostDisplay').innerText = formatMoney(totalCost);
+            document.getElementById('selectedMixSummary').innerText = `Mix ${mixStr} • ${steelPct}% Steel Reinforcement • ${L}m × ${W}m × ${D}m`;
+            
+            document.getElementById('wetVolumeDisplay').innerHTML = `${wetVol.toFixed(2)} <span class="text-xs font-normal text-slate-400">m³</span>`;
+            document.getElementById('dryVolumeDisplay').innerHTML = `${dryVol.toFixed(2)} <span class="text-xs font-normal text-slate-400">m³</span>`;
+
+            document.getElementById('cementBagsDisplay').innerHTML = `${cementBags.toFixed(1)} <span class="text-sm font-semibold text-slate-500">Bags</span>`;
+            document.getElementById('cementSubDisplay').innerText = `${Math.round(cementKg).toLocaleString()} kg (50kg/bag)`;
+            document.getElementById('cementCostDisplay').innerText = formatMoney(costCement);
+
+            document.getElementById('sandVolDisplay').innerHTML = `${sandVol.toFixed(2)} <span class="text-sm font-semibold text-slate-500">m³</span>`;
+            document.getElementById('sandCftDisplay').innerText = `${sandCft.toFixed(1)} CFT (Cubic Feet)`;
+            document.getElementById('sandCostDisplay').innerText = formatMoney(costSand);
+
+            document.getElementById('aggVolDisplay').innerHTML = `${aggVol.toFixed(2)} <span class="text-sm font-semibold text-slate-500">m³</span>`;
+            document.getElementById('aggCftDisplay').innerText = `${aggCft.toFixed(1)} CFT (Cubic Feet)`;
+            document.getElementById('aggCostDisplay').innerText = formatMoney(costAgg);
+
+            document.getElementById('steelKgDisplay').innerHTML = `${steelKg.toFixed(1)} <span class="text-sm font-semibold text-slate-500">kg</span>`;
+            document.getElementById('steelTonDisplay').innerText = `${steelTons.toFixed(3)} Metric Tons (7850 kg/m³)`;
+            document.getElementById('steelCostDisplay').innerText = formatMoney(costSteel);
+
+            // Update Cost Breakdown Bar
+            if (totalCost > 0) {
+                const pCem = Math.round((costCement / totalCost) * 100);
+                const pSan = Math.round((costSand / totalCost) * 100);
+                const pAgg = Math.round((costAgg / totalCost) * 100);
+                const pStl = Math.max(0, 100 - (pCem + pSan + pAgg));
+
+                document.getElementById('barCement').style.width = `${pCem}%`;
+                document.getElementById('barSand').style.width = `${pSan}%`;
+                document.getElementById('barAgg').style.width = `${pAgg}%`;
+                document.getElementById('barSteel').style.width = `${pStl}%`;
+
+                document.getElementById('pctCement').innerText = `${pCem}%`;
+                document.getElementById('pctSand').innerText = `${pSan}%`;
+                document.getElementById('pctAgg').innerText = `${pAgg}%`;
+                document.getElementById('pctSteel').innerText = `${pStl}%`;
+            }
+
+            if (notify) {
+                showToast('Quantities & cost updated!', 'success');
+            }
+        }
+
+        // Pre-populate 1 sample item for better first impression
+        function addInitialSampleItem() {
+            state.boqItems.push({
+                id: 101,
+                name: 'Foundation Footing Pads (F1 x 6)',
+                dimensions: '1.5m × 1.5m × 0.45m',
+                mixStr: '1:2:4',
+                wetVol: 6.08,
+                cementBags: 38.5,
+                sandVol: 2.67,
+                aggVol: 5.35,
+                steelKg: 381.5,
+                totalCost: 924.80
+            });
+            renderBOQTable();
+        }
+
+        // Add Current Calculation to BOQ Table
+        function addToBOQ() {
+            if (!state.currentCalc || state.currentCalc.wetVol <= 0) {
+                showToast('Please enter valid dimensions greater than zero.', 'error');
+                return;
+            }
+
+            // Monetization Gate: Free Plan allows max 3 BOQ items
+            if (!state.isPro && state.boqItems.length >= 3) {
+                showToast('Free Plan limit (3 BOQ items) reached! Upgrade to Pro for unlimited items.', 'warning');
+                openPricingModal();
+                return;
+            }
+
+            state.boqItems.push({
+                ...state.currentCalc,
+                id: Date.now()
+            });
+
+            renderBOQTable();
+            showToast(`Added "${state.currentCalc.name}" to BOQ Schedule!`, 'success');
+        }
+
+        // Delete Item from BOQ
+        function deleteBOQItem(id) {
+            state.boqItems = state.boqItems.filter(item => item.id !== id);
+            renderBOQTable();
+            showToast('Item removed from BOQ.', 'info');
+        }
+
+        // Render BOQ Table & Grand Totals
+        function renderBOQTable() {
+            const tbody = document.getElementById('boqTableBody');
+            tbody.innerHTML = '';
+
+            let sumVol = 0, sumCement = 0, sumSand = 0, sumAgg = 0, sumSteel = 0, sumCost = 0;
+
+            if (state.boqItems.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="10" class="py-8 text-center text-slate-400 text-xs">
+                            No items in BOQ Schedule yet. Calculate an element above and click <strong>"Add to BOQ Schedule"</strong>.
+                        </td>
+                    </tr>
+                `;
+            } else {
+                state.boqItems.forEach((item, idx) => {
+                    sumVol += item.wetVol;
+                    sumCement += item.cementBags;
+                    sumSand += item.sandVol;
+                    sumAgg += item.aggVol;
+                    sumSteel += item.steelKg;
+                    sumCost += item.totalCost;
+
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-slate-50/80 transition-colors';
+                    tr.innerHTML = `
+                        <td class="py-3.5 px-4 font-semibold text-slate-500">${idx + 1}</td>
+                        <td class="py-3.5 px-4">
+                            <div class="font-bold text-slate-900">${item.name}</div>
+                            <div class="text-[11px] text-slate-400">${item.dimensions}</div>
+                        </td>
+                        <td class="py-3.5 px-4"><span class="bg-slate-100 text-slate-700 text-xs font-semibold px-2 py-0.5 rounded">${item.mixStr}</span></td>
+                        <td class="py-3.5 px-4 text-right font-medium">${item.wetVol.toFixed(2)}</td>
+                        <td class="py-3.5 px-4 text-right font-medium">${item.cementBags.toFixed(1)}</td>
+                        <td class="py-3.5 px-4 text-right font-medium">${item.sandVol.toFixed(2)}</td>
+                        <td class="py-3.5 px-4 text-right font-medium">${item.aggVol.toFixed(2)}</td>
+                        <td class="py-3.5 px-4 text-right font-medium">${item.steelKg.toFixed(1)}</td>
+                        <td class="py-3.5 px-4 text-right font-bold text-slate-900">${formatMoney(item.totalCost)}</td>
+                        <td class="py-3.5 px-4 text-center">
+                            <button onclick="deleteBOQItem(${item.id})" class="text-slate-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition-colors" title="Delete Row">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            // Update Footer Grand Totals
+            document.getElementById('gtVol').innerText = sumVol.toFixed(2);
+            document.getElementById('gtCement').innerText = sumCement.toFixed(1);
+            document.getElementById('gtSand').innerText = sumSand.toFixed(2);
+            document.getElementById('gtAgg').innerText = sumAgg.toFixed(2);
+            document.getElementById('gtSteel').innerText = sumSteel.toFixed(1);
+            document.getElementById('gtCost').innerText = formatMoney(sumCost);
+
+            lucide.createIcons();
+        }
+
+        // SaaS Pricing Modal Controls
+        function openPricingModal() {
+            const modal = document.getElementById('pricingModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePricingModal() {
+            const modal = document.getElementById('pricingModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Simulate Pro Subscription Purchase
+        function activateProDemo() {
+            state.isPro = true;
+            closePricingModal();
+
+            // Update Header UI to reflect Pro Status
+            const badge = document.getElementById('planBadge');
+            badge.innerText = 'PRO PLAN';
+            badge.className = 'text-[10px] sm:text-xs font-extrabold uppercase tracking-wider bg-amber-500 text-slate-950 px-2.5 py-0.5 rounded-full';
+
+            const navBtn = document.getElementById('upgradeNavBtn');
+            navBtn.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4"></i><span>Pro Active</span>`;
+            navBtn.className = 'bg-emerald-500 text-slate-950 font-bold text-xs sm:text-sm px-3.5 sm:px-4 py-2 rounded-xl flex items-center gap-1.5';
+
+            document.getElementById('boqLimitBadge').innerText = 'Unlimited BOQ Items Unlocked';
+            document.getElementById('boqLimitBadge').className = 'text-xs font-semibold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full';
+            document.getElementById('proLockTag').innerText = 'UNLOCKED';
+            document.getElementById('proLockTag').className = 'bg-emerald-500 text-slate-950 text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded';
+
+            lucide.createIcons();
+            showToast('🎉 Pro Plan Activated! Unlimited BOQ & Report Export unlocked.', 'success');
+        }
+
+        // Handle Pro Export Button Click
+        function handleExportReport() {
+            if (!state.isPro) {
+                showToast('Downloading BOQ Reports is a Pro feature. Upgrade to unlock!', 'warning');
+                openPricingModal();
+                return;
+            }
+
+            if (state.boqItems.length === 0) {
+                showToast('Add at least one item to the BOQ before exporting.', 'error');
+                return;
+            }
+
+            // Generate formatted BOQ report text
+            let report = `==========================================================\n`;
+            report += `   STRUCTCALC AI — BILL OF QUANTITIES (BOQ) ESTIMATE\n`;
+            report += `   Date: ${new Date().toLocaleDateString()} | Currency: ${state.currency}\n`;
+            report += `==========================================================\n\n`;
+
+            let grandTotal = 0;
+            state.boqItems.forEach((item, i) => {
+                grandTotal += item.totalCost;
+                report += `${i + 1}. ${item.name} (${item.dimensions}) [Mix ${item.mixStr}]\n`;
+                report += `   - Wet Concrete: ${item.wetVol.toFixed(2)} m³ | Cement: ${item.cementBags.toFixed(1)} Bags\n`;
+                report += `   - Sand: ${item.sandVol.toFixed(2)} m³ | Aggregate: ${item.aggVol.toFixed(2)} m³ | Steel: ${item.steelKg.toFixed(1)} kg\n`;
+                report += `   - Estimated Item Cost: ${formatMoney(item.totalCost)}\n\n`;
+            });
+
+            report += `----------------------------------------------------------\n`;
+            report += `GRAND PROJECT MATERIAL TOTAL: ${formatMoney(grandTotal)}\n`;
+            report += `==========================================================`;
+
+            document.getElementById('reportTextContent').innerText = report;
+            const modal = document.getElementById('reportModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeReportModal() {
+            const modal = document.getElementById('reportModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Copy Report using execCommand for iframe compatibility
+        function copyReportToClipboard() {
+            const text = document.getElementById('reportTextContent').innerText;
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('BOQ Report copied to clipboard!', 'success');
+        }
+
+        // Custom Toast Notification System
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-slate-900 border-emerald-500 text-white',
+                warning: 'bg-slate-900 border-amber-500 text-white',
+                error: 'bg-red-900 border-red-500 text-white',
+                info: 'bg-slate-800 border-blue-500 text-white'
+            };
+
+            toast.className = `${colors[type]} border-l-4 px-4 py-3 rounded-xl shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 pointer-events-auto transition-all transform translate-y-0 opacity-100`;
+            toast.innerHTML = `<span>${message}</span>`;
+            
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(10px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+    </script>
+</body>
+</html>
